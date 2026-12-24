@@ -1,0 +1,57 @@
+#
+# Copyright (C) 2026 Motorola Moto G20 (java) dotOS v5.2.1 Port
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Proprietary vendor blobs
+$(call inherit-product, vendor/motorola/java/java-vendor.mk)
+
+# AOSP base + Virtual A/B
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
+
+# dotOS v5.2.1 (dot11) common configuration — Vanilla (compativel com MindTheGapps)
+WITH_GAPPS := false
+TARGET_BOOT_ANIMATION_RES := 720
+$(call inherit-product, vendor/dot/config/common.mk)
+
+# Virtual A/B & Dynamic Partitions
+AB_OTA_UPDATER := true
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# Ferramentas de recovery (unzip/zipinfo obrigatorios para MindTheGapps.zip)
+PRODUCT_PACKAGES += \
+    ziptool.recovery
+
+DEVICE_PATH := device/motorola/java
+
+# Device configuration
+$(call inherit-product, $(DEVICE_PATH)/device.mk)
+
+# Shipping API level (stock launches with Android 11 / API 30)
+PRODUCT_SHIPPING_API_LEVEL := 30
+
+# Unisoc SDK boot-classpath jars (obrigatorios para IMS / com.android.phone)
+PRODUCT_BOOT_JARS += \
+    radio_interactor_common \
+    com.unisoc.sdk.common \
+    uniframework \
+    unisoc_ims_common
+
+# Device identifiers
+PRODUCT_DEVICE := java
+PRODUCT_NAME := dot_java
+PRODUCT_BRAND := motorola
+PRODUCT_MODEL := moto g(20)
+PRODUCT_MANUFACTURER := motorola
+
+PRODUCT_GMS_CLIENTID_BASE := android-motorola
+
+PRODUCT_BUILD_PROP_OVERRIDES += \
+    TARGET_DEVICE=java \
+    PRODUCT_NAME=java \
+    PRIVATE_BUILD_DESC="java_retail-user 11 RTAS31.68-66-3 66-3 release-keys"
+
+BUILD_FINGERPRINT := "motorola/java_retail/java:11/RTAS31.68-66-3/66-3:user/release-keys"

@@ -1,0 +1,214 @@
+diff --git a/Android.bp b/Android.bp
+index 8705622a0..56a4dade0 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -261,7 +261,7 @@ file_contexts {
+ 
+ file_contexts {
+     name: "vendor_file_contexts",
+-    srcs: [":file_contexts_files"],
++    srcs: [":file_contexts_files", ":moto_vendor_file_contexts"],
+     soc_specific: true,
+     recovery_available: true,
+ }
+@@ -306,7 +306,7 @@ hwservice_contexts {
+ 
+ hwservice_contexts {
+     name: "vendor_hwservice_contexts",
+-    srcs: [":hwservice_contexts_files"],
++    srcs: [":hwservice_contexts_files", ":moto_vendor_hwservice_contexts"],
+     reqd_mask: true,
+     soc_specific: true,
+ }
+@@ -339,7 +339,7 @@ property_contexts {
+ 
+ property_contexts {
+     name: "vendor_property_contexts",
+-    srcs: [":property_contexts_files"],
++    srcs: [":property_contexts_files", ":moto_vendor_property_contexts"],
+     reqd_mask: true,
+     soc_specific: true,
+     recovery_available: true,
+@@ -371,7 +371,7 @@ service_contexts {
+ 
+ service_contexts {
+     name: "vendor_service_contexts",
+-    srcs: [":service_contexts_files"],
++    srcs: [":service_contexts_files", ":moto_vendor_service_contexts"],
+     reqd_mask: true,
+     soc_specific: true,
+ }
+diff --git a/Android.mk b/Android.mk
+index 2245dff66..da0f16c80 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -104,6 +104,10 @@ ifdef BOARD_SEPOLICY_DIRS
+ BOARD_VENDOR_SEPOLICY_DIRS += $(BOARD_SEPOLICY_DIRS)
+ endif
+ 
++# Moto G20 (java): stock vendor policy CILs (verbatim blobs) override the
++# compiled platform output for the two vendor-facing CIL modules below.
++MOTO_VENDOR_POLICY_DIR := device/motorola/java/sepolicy/vendor
++
+ ifdef BOARD_ODM_SEPOLICY_DIRS
+ ifneq ($(PRODUCT_SEPOLICY_SPLIT),true)
+ $(error PRODUCT_SEPOLICY_SPLIT needs to be true when using BOARD_ODM_SEPOLICY_DIRS)
+@@ -346,9 +350,25 @@ endif # ($(PRODUCT_PRECOMPILED_SEPOLICY),false)
+ 
+ # These build targets are not used on non-Treble devices. However, we build these to avoid
+ # divergence between Treble and non-Treble devices.
++# Moto G20 (java): plat_pub_versioned.cil and vendor_sepolicy.cil stay REQUIRED
++# always - when BOARD_MOTO_STOCK_VENDOR_SEPOLICY is set their build recipes emit
++# the stock blobs (see their definitions above), and init compiles the runtime
++# policy from these exact files. The *_contexts modules merge the stock context
++# files through the moto_vendor_* filegroups (device Android.bp), so the four
++# that carry boot-critical labels are required under the stock-policy flag too:
++# without vendor_file_contexts the merged /dev labels never ship and the
++# enforcing boot stalls at graphics init (mali0/card0 fall back to the generic
++# device label); vendor_hwservice_contexts labels the SPRD boot HAL interface.
+ LOCAL_REQUIRED_MODULES += \
+     plat_pub_versioned.cil \
+     vendor_sepolicy.cil \
++    vendor_file_contexts \
++    vendor_hwservice_contexts \
++    vendor_property_contexts \
++    vendor_service_contexts \
++
++ifneq ($(BOARD_MOTO_STOCK_VENDOR_SEPOLICY),true)
++LOCAL_REQUIRED_MODULES += \
+     plat_sepolicy_vers.txt \
+ 
+ LOCAL_REQUIRED_MODULES += \
+@@ -361,7 +381,8 @@ LOCAL_REQUIRED_MODULES += \
+     vendor_service_contexts \
+     vendor_hwservice_contexts \
+     vendor_hwservice_contexts_test \
+-    vndservice_contexts \
++    vndservice_contexts
++endif # BOARD_MOTO_STOCK_VENDOR_SEPOLICY
+ 
+ ifdef BOARD_ODM_SEPOLICY_DIRS
+ LOCAL_REQUIRED_MODULES += \
+@@ -951,6 +972,7 @@ built_product_mapping_cil := $(LOCAL_BUILT_MODULE)
+ endif # ifdef HAS_PRODUCT_PUBLIC_SEPOLICY
+ 
+ #################################
++ifneq ($(BOARD_MOTO_STOCK_VENDOR_SEPOLICY),)
+ include $(CLEAR_VARS)
+ 
+ # plat_pub_versioned.cil - the exported platform policy associated with the version
+@@ -962,7 +984,22 @@ LOCAL_PROPRIETARY_MODULE := true
+ LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR)/etc/selinux
+ 
+ include $(BUILD_SYSTEM)/base_rules.mk
++$(LOCAL_BUILT_MODULE): $(MOTO_VENDOR_POLICY_DIR)/plat_pub_versioned.cil
++	cp $(MOTO_VENDOR_POLICY_DIR)/plat_pub_versioned.cil $@
++
++built_pub_vers_cil := $(LOCAL_BUILT_MODULE)
++else
++include $(CLEAR_VARS)
+ 
++# plat_pub_versioned.cil - the exported platform policy associated with the version
++# that non-platform policy targets.
++LOCAL_MODULE := plat_pub_versioned.cil
++LOCAL_MODULE_CLASS := ETC
++LOCAL_MODULE_TAGS := optional
++LOCAL_PROPRIETARY_MODULE := true
++LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR)/etc/selinux
++
++include $(BUILD_SYSTEM)/base_rules.mk
+ $(LOCAL_BUILT_MODULE) : PRIVATE_VERS := $(BOARD_SEPOLICY_VERS)
+ $(LOCAL_BUILT_MODULE) : PRIVATE_TGT_POL := $(pub_policy.cil)
+ $(LOCAL_BUILT_MODULE) : PRIVATE_DEP_CIL_FILES := $(built_plat_cil) $(built_system_ext_cil) \
+@@ -977,8 +1014,27 @@ $(LOCAL_BUILT_MODULE) : $(pub_policy.cil) $(HOST_OUT_EXECUTABLES)/version_policy
+ 		$(PRIVATE_DEP_CIL_FILES) $@ -o /dev/null -f /dev/null
+ 
+ built_pub_vers_cil := $(LOCAL_BUILT_MODULE)
++endif # BOARD_MOTO_STOCK_VENDOR_SEPOLICY
+ 
+ #################################
++ifneq ($(BOARD_MOTO_STOCK_VENDOR_SEPOLICY),)
++include $(CLEAR_VARS)
++
++# vendor_policy.cil - the vendor sepolicy. This needs attributization and to be combined
++# with the platform-provided policy.  It makes use of the reqd_policy_mask files from private
++# policy and the platform public policy files in order to use checkpolicy.
++LOCAL_MODULE := vendor_sepolicy.cil
++LOCAL_MODULE_CLASS := ETC
++LOCAL_MODULE_TAGS := optional
++LOCAL_PROPRIETARY_MODULE := true
++LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR)/etc/selinux
++
++include $(BUILD_SYSTEM)/base_rules.mk
++$(LOCAL_BUILT_MODULE): $(MOTO_VENDOR_POLICY_DIR)/vendor_sepolicy.cil $(MOTO_VENDOR_POLICY_DIR)/lineage_vendor_additions.cil
++	cat $(MOTO_VENDOR_POLICY_DIR)/vendor_sepolicy.cil $(MOTO_VENDOR_POLICY_DIR)/lineage_vendor_additions.cil > $@
++
++built_vendor_cil := $(LOCAL_BUILT_MODULE)
++else
+ include $(CLEAR_VARS)
+ 
+ # vendor_policy.cil - the vendor sepolicy. This needs attributization and to be combined
+@@ -1031,6 +1087,7 @@ $(LOCAL_BUILT_MODULE): $(HOST_OUT_EXECUTABLES)/build_sepolicy \
+ 		-t $(PRIVATE_VERS) -p $(POLICYVERS) -o $@
+ 
+ built_vendor_cil := $(LOCAL_BUILT_MODULE)
++endif # BOARD_MOTO_STOCK_VENDOR_SEPOLICY
+ vendor_policy.conf :=
+ 
+ #################################
+@@ -1522,6 +1579,7 @@ include $(LOCAL_PATH)/seapp_contexts.mk
+ include $(LOCAL_PATH)/contexts_tests.mk
+ 
+ ##################################
++ifeq ($(BOARD_MOTO_STOCK_VENDOR_SEPOLICY),)
+ include $(CLEAR_VARS)
+ 
+ LOCAL_MODULE := vndservice_contexts
+@@ -1548,6 +1606,7 @@ $(LOCAL_BUILT_MODULE): $(vndservice_contexts.tmp) $(built_sepolicy) $(HOST_OUT_E
+ 
+ vnd_svcfiles :=
+ vndservice_contexts.tmp :=
++endif # BOARD_MOTO_STOCK_VENDOR_SEPOLICY
+ 
+ ##################################
+ include $(LOCAL_PATH)/mac_permissions.mk
+diff --git a/mac_permissions.mk b/mac_permissions.mk
+index 3cc015147..7dbb363cc 100644
+--- a/mac_permissions.mk
++++ b/mac_permissions.mk
+@@ -98,6 +98,7 @@ all_product_mac_perms_files :=
+ all_product_mac_perms_keys :=
+ 
+ ##################################
++ifeq ($(BOARD_MOTO_STOCK_VENDOR_SEPOLICY),)
+ include $(CLEAR_VARS)
+ 
+ LOCAL_MODULE := vendor_mac_permissions.xml
+@@ -124,6 +125,7 @@ $(all_vendor_mac_perms_files)
+ 	@mkdir -p $(dir $@)
+ 	$(hide) DEFAULT_SYSTEM_DEV_CERTIFICATE="$(dir $(DEFAULT_SYSTEM_DEV_CERTIFICATE))" \
+ 		$(HOST_OUT_EXECUTABLES)/insertkeys.py -t $(TARGET_BUILD_VARIANT) -c $(TOP) $< -o $@ $(PRIVATE_MAC_PERMS_FILES)
++endif # BOARD_MOTO_STOCK_VENDOR_SEPOLICY
+ 
+ vendor_mac_perms_keys.tmp :=
+ all_vendor_mac_perms_files :=
+diff --git a/seapp_contexts.mk b/seapp_contexts.mk
+index 462fa2779..d5a4339b3 100644
+--- a/seapp_contexts.mk
++++ b/seapp_contexts.mk
+@@ -64,6 +64,7 @@ product_sc_files :=
+ plat_sc_neverallow_files :=
+ 
+ ##################################
++ifeq ($(BOARD_MOTO_STOCK_VENDOR_SEPOLICY),)
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := vendor_seapp_contexts
+ LOCAL_MODULE_CLASS := ETC
+@@ -84,6 +85,7 @@ $(LOCAL_BUILT_MODULE): $(built_sepolicy) $(vendor_sc_files) $(HOST_OUT_EXECUTABL
+ 	$(hide) $(HOST_OUT_EXECUTABLES)/checkseapp -p $(PRIVATE_SEPOLICY) -o $@ $(PRIVATE_SC_FILES) $@.tmp
+ 
+ built_vendor_sc := $(LOCAL_BUILT_MODULE)
++endif # BOARD_MOTO_STOCK_VENDOR_SEPOLICY
+ vendor_sc_files :=
+ 
+ ##################################

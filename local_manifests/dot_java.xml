@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Moto G20 (java) dotOS v5.2.1 (dot11 / Android 11) local manifest. -->
+<manifest>
+  <remote name="java" fetch="https://github.com/playingNothin" />
+  <remote name="los" fetch="https://github.com/LineageOS" />
+
+  <!-- Substituicoes diretas (zero conflito com a base dot11) -->
+  <remove-project name="android_vendor_gms" />
+  <remove-project name="android_bootable_recovery" />
+  <remove-project name="android_hardware_ril" />
+  <remove-project name="platform/external/boringssl" />
+  <remove-project name="android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9" />
+
+  <project path="bootable/recovery" name="android_bootable_recovery" remote="los" revision="refs/heads/lineage-18.1" clone-depth="1" />
+  <project path="hardware/ril" name="java_hardware_ril" remote="java" revision="refs/heads/lineage-18.1" />
+  <project path="external/boringssl" name="java_external_boringssl" remote="java" revision="refs/heads/lineage-18.1" />
+  <project path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" name="java_prebuilts_gcc_aarch64_4_9" remote="java" revision="refs/heads/lineage-18.1" clone-depth="1" />
+
+  <!-- Device, Vendor, Kernel, MotoActions e modulos -->
+  <project path="device/motorola/java" name="java_motorola_device" remote="java" revision="refs/heads/master" />
+  <project path="vendor/motorola/java" name="java_motorola_vendor" remote="java" revision="refs/heads/master" />
+  <project path="kernel/motorola/java" name="java_motorola_kernel" remote="java" revision="refs/heads/master" clone-depth="1" />
+  <project path="packages/apps/MotoActions" name="java_packages_apps_MotoActions" remote="java" revision="refs/heads/android-11" />
+  <project path="kernel-modules/motorola_java" name="motorola_java_kernel_module-sources" remote="java" revision="refs/heads/main" />
+</manifest>

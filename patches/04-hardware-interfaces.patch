@@ -1,0 +1,109 @@
+diff --git a/audio/common/all-versions/default/service/Android.bp b/audio/common/all-versions/default/service/Android.bp
+index 3e8b71570..239fe0eef 100644
+--- a/audio/common/all-versions/default/service/Android.bp
++++ b/audio/common/all-versions/default/service/Android.bp
+@@ -1,5 +1,7 @@
+ cc_binary {
+     name: "android.hardware.audio.service",
++    // Moto G20 (java): stock Unisoc service blob replaces this HAL service
++    enabled: false,
+ 
+     init_rc: ["android.hardware.audio.service.rc"],
+     relative_install_path: "hw",
+diff --git a/biometrics/fingerprint/2.1/default/Android.bp b/biometrics/fingerprint/2.1/default/Android.bp
+index ec4838bd9..273844568 100644
+--- a/biometrics/fingerprint/2.1/default/Android.bp
++++ b/biometrics/fingerprint/2.1/default/Android.bp
+@@ -1,5 +1,7 @@
+ cc_binary {
+     name: "android.hardware.biometrics.fingerprint@2.1-service",
++    // Moto G20 (java): stock Unisoc service blob replaces this HAL service
++    enabled: false,
+     defaults: ["hidl_defaults"],
+     init_rc: ["android.hardware.biometrics.fingerprint@2.1-service.rc"],
+     vintf_fragments: ["android.hardware.biometrics.fingerprint@2.1-service.xml"],
+diff --git a/camera/provider/2.4/default/Android.bp b/camera/provider/2.4/default/Android.bp
+index a2566f17e..197664321 100644
+--- a/camera/provider/2.4/default/Android.bp
++++ b/camera/provider/2.4/default/Android.bp
+@@ -169,6 +169,8 @@ cc_defaults {
+ 
+ cc_binary {
+     name: "android.hardware.camera.provider@2.4-service",
++    // Moto G20 (java): stock Unisoc service blob replaces this HAL service
++    enabled: false,
+     defaults: ["camera_service_defaults"],
+     compile_multilib: "32",
+     init_rc: ["android.hardware.camera.provider@2.4-service.rc"],
+diff --git a/graphics/composer/2.1/default/Android.bp b/graphics/composer/2.1/default/Android.bp
+index a367457ae..61611e706 100644
+--- a/graphics/composer/2.1/default/Android.bp
++++ b/graphics/composer/2.1/default/Android.bp
+@@ -1,5 +1,7 @@
+ cc_binary {
+     name: "android.hardware.graphics.composer@2.1-service",
++    // Moto G20 (java): stock Unisoc service blob replaces this HAL service
++    enabled: false,
+     defaults: ["hidl_defaults"],
+     vendor: true,
+     relative_install_path: "hw",
+diff --git a/health/2.1/default/Android.bp b/health/2.1/default/Android.bp
+index 3649853a3..b51d5f5d1 100644
+--- a/health/2.1/default/Android.bp
++++ b/health/2.1/default/Android.bp
+@@ -63,6 +63,8 @@ cc_library_shared {
+ // so there is no need to implement your own.
+ cc_binary {
+     name: "android.hardware.health@2.1-service",
++    // Moto G20 (java): stock Unisoc health service blob replaces this HAL service
++    enabled: false,
+     vendor: true,
+     defaults: ["android.hardware.health@2.1-impl-defaults"],
+     init_rc: ["android.hardware.health@2.1-service.rc"],
+diff --git a/memtrack/1.0/default/Android.bp b/memtrack/1.0/default/Android.bp
+index 8aa33eefc..61f9f0fea 100644
+--- a/memtrack/1.0/default/Android.bp
++++ b/memtrack/1.0/default/Android.bp
+@@ -35,6 +35,8 @@ cc_binary {
+     defaults: ["hidl_defaults"],
+     proprietary: true,
+     name: "android.hardware.memtrack@1.0-service",
++    // Moto G20 (java): stock Unisoc service blob replaces this HAL service
++    enabled: false,
+     init_rc: ["android.hardware.memtrack@1.0-service.rc"],
+     srcs: ["service.cpp"],
+ 
+diff --git a/sensors/1.0/default/Android.bp b/sensors/1.0/default/Android.bp
+index d5c1b23d2..a49016310 100644
+--- a/sensors/1.0/default/Android.bp
++++ b/sensors/1.0/default/Android.bp
+@@ -43,6 +43,8 @@ cc_library_static {
+ 
+ cc_binary {
+     name: "android.hardware.sensors@1.0-service",
++    // Moto G20 (java): stock Unisoc service blob replaces this HAL service
++    enabled: false,
+     relative_install_path: "hw",
+     vendor: true,
+     init_rc: ["android.hardware.sensors@1.0-service.rc"],
+diff --git a/wifi/1.4/default/Android.mk b/wifi/1.4/default/Android.mk
+index ea5d4878e..458b098cf 100644
+--- a/wifi/1.4/default/Android.mk
++++ b/wifi/1.4/default/Android.mk
+@@ -78,6 +78,8 @@ LOCAL_SHARED_LIBRARIES := \
+ LOCAL_EXPORT_C_INCLUDE_DIRS := $(LOCAL_PATH)
+ include $(BUILD_STATIC_LIBRARY)
+ 
++# Moto G20 (java): the stock Unisoc wifi HAL service blob replaces these services
++ifeq ($(BOARD_NO_PLATFORM_WIFI_HAL),)
+ ###
+ ### android.hardware.wifi daemon
+ ###
+@@ -139,6 +141,7 @@ LOCAL_STATIC_LIBRARIES := \
+     android.hardware.wifi@1.0-service-lib
+ LOCAL_INIT_RC := android.hardware.wifi@1.0-service-lazy.rc
+ include $(BUILD_EXECUTABLE)
++endif # BOARD_NO_PLATFORM_WIFI_HAL
+ 
+ ###
+ ### android.hardware.wifi unit tests.

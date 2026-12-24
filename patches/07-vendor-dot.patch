@@ -1,0 +1,49 @@
+diff --git a/build/soong/Android.bp b/build/soong/Android.bp
+--- a/build/soong/Android.bp
++++ b/build/soong/Android.bp
+@@ -36,12 +36,43 @@
+     dep_files: [ "Makefile", "include/**/*", "arch/$(KERNEL_ARCH)/include/**/*", "techpack/audio/include/**/*"]
+ }
+ 
++// Moto G20 (java): arm32 twin of generated_kernel_includes so 32-bit vendor
++// compiles receive ARCH=arm UAPI instead of arm64 asm/sigcontext.h (__uint128_t).
++dot_generator {
++    name: "generated_kernel_includes_arm32",
++
++    cmd: "$(PATH_OVERRIDE_SOONG) $(KERNEL_MAKE_CMD) $(KERNEL_MAKE_FLAGS) -C $(TARGET_KERNEL_HEADERS) O=$(KERNEL_BUILD_OUT_PREFIX)$(genDir) ARCH=arm $(KERNEL_CROSS_COMPILE) headers_install",
++
++    export_include_dirs: [
++        "usr/audio/include/uapi",
++        "usr/include",
++        "usr/include/audio/include/uapi",
++        "usr/techpack/audio/include",
++    ],
++
++    dep_root: "$(TARGET_KERNEL_HEADERS)",
++    dep_files: [
++        "Makefile",
++        "include/**/*",
++        "arch/arm/include/**/*",
++        "techpack/audio/include/**/*",
++    ],
++}
++
+ cc_library_headers {
+     name: "generated_kernel_headers",
+-    generated_headers: ["generated_kernel_includes"],
+-    export_generated_headers: ["generated_kernel_includes"],
+     vendor_available: true,
+     recovery_available: true,
++    multilib: {
++        lib64: {
++            generated_headers: ["generated_kernel_includes"],
++            export_generated_headers: ["generated_kernel_includes"],
++        },
++        lib32: {
++            generated_headers: ["generated_kernel_includes_arm32"],
++            export_generated_headers: ["generated_kernel_includes_arm32"],
++        },
++    },
+ }
+ 
+ // Target platform agnostic config modules

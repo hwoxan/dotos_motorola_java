@@ -1,0 +1,3 @@
+add_lunch_combo dot_java-user
+add_lunch_combo dot_java-userdebug
+add_lunch_combo dot_java-eng
