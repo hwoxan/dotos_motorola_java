@@ -2,10 +2,11 @@
 
 Port não oficial da **dotOS v5.2.1 (Android 11 / Vanilla)** para o **Motorola Moto G20 (`java` — Unisoc T700 `ums512`)**, construído a partir do bring-up `playingNothin` com **SELinux Enforcing**, **Recovery LineageOS 18.1 integrado** e **seletor nativo de 60 Hz / Adaptativo (60–90 Hz) / 90 Hz**.
 
-## Destaques da Build (`v5.2.1-20261224`)
+## Destaques da Build (`v5.2.1-20261224-v2`)
 
+- **Maintainer:** [@pudim](https://t.me/pudim) *(exibido nativamente em Configurações → Sobre o telefone → Versão do Android)*
 - **Base:** dotOS v5.2.1 (`dot11` / Android 11) Vanilla — compatível com MindTheGapps
-- **Segurança:** SELinux **`Enforcing`** + `ro.adb.secure=1`
+- **Segurança & Biometria:** SELinux **`Enforcing`**, `ro.adb.secure=1` e `BiometricPrompt` **Class 3 Strong (`0:2:15`)** corrigido para funcionar nativamente em apps de banco e cofres de senha
 - **Display 60 / Adaptativo / 90 Hz:**
   - Controles nativos em **Configurações → Tela** (taxa mínima e máxima)
   - Botão **Taxa de atualização** nos **Quick Settings** (1 toque alterna `Adaptativo (60–90 Hz) → 90 Hz → 60 Hz`; toque longo abre *Tela*)
@@ -15,17 +16,17 @@ Port não oficial da **dotOS v5.2.1 (Android 11 / Vanilla)** para o **Motorola M
 
 ---
 
-## Downloads (`Release v5.2.1-20261224`)
+## Downloads (`Release v5.2.1-20261224-v2`)
 
-Baixe os arquivos na página de [Releases](https://github.com/hwoxan/dotos_motorola_java/releases/tag/v5.2.1-20261224):
+Baixe os arquivos na página de [Releases](https://github.com/hwoxan/dotos_motorola_java/releases/tag/v5.2.1-20261224-v2):
 
 | Arquivo | Descrição | SHA-256 |
 | :--- | :--- | :--- |
-| [dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-enforcing-90hz-losrec.zip](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224/dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-enforcing-90hz-losrec.zip) | ROM completa (OTA A/B, ~945 MB) | `f88f1210edd212a2c402b3efddc134bc0188470287d29de84b8b7af87d540399` |
-| [MindTheGapps-signed.zip](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224/MindTheGapps-signed.zip) | MindTheGapps Android 11 ARM64 assinado com a chave da build (~186 MB, opcional) | `1bcbacc3b8e528e8812c9d508166fc28126e671e0efdd2672c9fd718b0e303ce` |
-| [boot.img](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224/boot.img) | Boot + Recovery LineageOS 18.1 integrado (`64 MiB`) | `c05b8ba0df1720d05046d5638d326b11477e90829914249133e02fb8ff6143d9` |
-| [dtbo.img](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224/dtbo.img) | Device Tree Blob Overlay (`8 MiB`) | `8f58093611e6512cafee23c6cf4fed3b6f730386068374926617b0ab718ae55f` |
-| [SHA256SUMS.txt](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224/SHA256SUMS.txt) | Checksums SHA-256 oficiais | — |
+| [dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-v2-enforcing-90hz-losrec.zip](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224-v2/dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-v2-enforcing-90hz-losrec.zip) | ROM completa (OTA A/B, ~945 MB) | `a109e8c7392258334955df3a2243175cf4ba4fb75fffa418f999ac0fca823dd3` |
+| [MindTheGapps-signed.zip](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224-v2/MindTheGapps-signed.zip) | MindTheGapps Android 11 ARM64 assinado com a chave da build (~186 MB, opcional) | `1bcbacc3b8e528e8812c9d508166fc28126e671e0efdd2672c9fd718b0e303ce` |
+| [boot.img](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224-v2/boot.img) | Boot + Recovery LineageOS 18.1 integrado (`64 MiB`) | `833b45385bc148ca7996464395d7ac37973a8b4ec685aa4a5d0637fba1ebb5cc` |
+| [dtbo.img](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224-v2/dtbo.img) | Device Tree Blob Overlay (`8 MiB`) | `8f58093611e6512cafee23c6cf4fed3b6f730386068374926617b0ab718ae55f` |
+| [SHA256SUMS.txt](https://github.com/hwoxan/dotos_motorola_java/releases/download/v5.2.1-20261224-v2/SHA256SUMS.txt) | Checksums SHA-256 oficiais | — |
 
 ---
 
@@ -34,7 +35,7 @@ Baixe os arquivos na página de [Releases](https://github.com/hwoxan/dotos_motor
 ### Pré-requisitos
 - Bootloader desbloqueado
 - PC com **ADB / Fastboot** e drivers USB da Motorola instalados
-- `boot.img`, `dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-enforcing-90hz-losrec.zip` e *(opcional)* `MindTheGapps-signed.zip`
+- `boot.img`, `dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-v2-enforcing-90hz-losrec.zip` e *(opcional)* `MindTheGapps-signed.zip`
 
 ### Clean Flash (Primeira instalação / Instalação limpa)
 
@@ -63,7 +64,7 @@ Baixe os arquivos na página de [Releases](https://github.com/hwoxan/dotos_motor
 5. **Instale a ROM via sideload:**
    - Selecione **Apply update → Apply from ADB** e rode no PC:
    ```bash
-   adb sideload dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-enforcing-90hz-losrec.zip
+   adb sideload dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-v2-enforcing-90hz-losrec.zip
    ```
    *Substitua pelo caminho real do arquivo ZIP. Em aparelhos A/B é normal o PC encerrar em `~47%` — aguarde concluir `Step 1/2` e `Step 2/2` na tela do celular.*
 
@@ -84,7 +85,7 @@ Baixe os arquivos na página de [Releases](https://github.com/hwoxan/dotos_motor
 2. Selecione **Apply update → Apply from ADB**.
 3. Envie o novo pacote da ROM:
    ```bash
-   adb sideload dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-enforcing-90hz-losrec.zip
+   adb sideload dotOS-R-v5.2.1-java-UNOFFICIAL-20261224-v2-enforcing-90hz-losrec.zip
    ```
 4. Caso precise reinstalar o GApps, vá em **Advanced → Reboot to recovery** e faça o sideload do `MindTheGapps-signed.zip` separadamente.
 5. Selecione **Reboot system now**.

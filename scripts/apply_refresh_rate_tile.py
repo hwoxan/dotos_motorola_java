@@ -30,17 +30,26 @@ if "SELINUX_PERMISSIVE; // TEMP DIAG" in sel:
     )
     write(sel_rel, sel)
 
-# 2. Device overlays: liberar Adaptativo (config_defaultRefreshRate=0, peak=90) e controles dotOS
+# 2. Device overlays: liberar Adaptativo (config_defaultRefreshRate=0, peak=90), BiometricPrompt Strong e controles dotOS
 fw_ov_rel = "device/motorola/java/overlay/frameworks/base/core/res/res/values/config.xml"
 fw_ov = read(fw_ov_rel)
 fw_ov_new = fw_ov.replace(
     '<integer name="config_defaultRefreshRate">60</integer>',
     '<integer name="config_defaultRefreshRate">0</integer>',
 )
+if "config_biometric_sensors" not in fw_ov_new:
+    fw_ov_new = fw_ov_new.replace(
+        "</resources>",
+        "    <!-- BiometricPrompt / AuthService: ID 0, TYPE_FINGERPRINT (2), BIOMETRIC_STRONG (15) -->\n"
+        '    <string-array name="config_biometric_sensors" translatable="false">\n'
+        "        <item>0:2:15</item>\n"
+        "    </string-array>\n"
+        "</resources>",
+    )
 if fw_ov_new != fw_ov:
     write(fw_ov_rel, fw_ov_new)
 else:
-    print("    [SKIP] framework overlay config_defaultRefreshRate ja esta em 0")
+    print("    [SKIP] framework overlay ja contem config_defaultRefreshRate=0 e config_biometric_sensors")
 
 set_ov_rel = "device/motorola/java/overlay/packages/apps/Settings/res/values/config.xml"
 set_ov = read(set_ov_rel)
@@ -333,3 +342,50 @@ if "refresh_rate" not in qsc:
     write(qsc_rel, qsc)
 else:
     print("    [SKIP] SystemUI config.xml ja possui refresh_rate")
+
+# 9. Credito de Maintainer (@pudim no Telegram) em Configuracoes -> Sobre o telefone -> Versao do Android
+fwv_rel = "packages/apps/Settings/res/xml/firmware_version.xml"
+fwv = read(fwv_rel)
+if 'android:key="dot_maintainer"' not in fwv:
+    target = '         settings:controller="com.android.settings.deviceinfo.firmwareversion.DotVersionPreferenceController"/>'
+    maint_block = (
+        target
+        + '\n\n    <!-- Maintainer -->\n'
+        + '    <Preference\n'
+        + '        android:key="dot_maintainer"\n'
+        + '        android:title="@string/dot_maintainer_title"\n'
+        + '        android:summary="@string/dot_maintainer_summary"\n'
+        + '        settings:enableCopying="true">\n'
+        + '        <intent\n'
+        + '            android:action="android.intent.action.VIEW"\n'
+        + '            android:data="https://t.me/pudim" />\n'
+        + '    </Preference>'
+    )
+    assert target in fwv, "DotVersionPreferenceController not found in firmware_version.xml"
+    fwv = fwv.replace(target, maint_block, 1)
+    write(fwv_rel, fwv)
+else:
+    print("    [SKIP] firmware_version.xml ja possui dot_maintainer")
+
+s_en_rel = "packages/apps/Settings/res/values/dot_strings.xml"
+s_en = read(s_en_rel)
+if "dot_maintainer_title" not in s_en:
+    s_en = s_en.replace(
+        "</resources>",
+        '    <string name="dot_maintainer_title">Maintainer</string>\n'
+        '    <string name="dot_maintainer_summary" translatable="false">@pudim (Telegram)</string>\n'
+        "</resources>",
+        1,
+    )
+    write(s_en_rel, s_en)
+
+s_pt_rel = "packages/apps/Settings/res/values-pt-rBR/dot_strings.xml"
+s_pt = read(s_pt_rel)
+if "dot_maintainer_title" not in s_pt:
+    s_pt = s_pt.replace(
+        "</resources>",
+        '    <string name="dot_maintainer_title">Mantenedor</string>\n'
+        "</resources>",
+        1,
+    )
+    write(s_pt_rel, s_pt)

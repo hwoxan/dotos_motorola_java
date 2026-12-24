@@ -25,6 +25,10 @@ PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_PACKAGES += \
     ziptool.recovery
 
+# Maintainer metadata
+PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+    ro.dot.maintainer=@pudim
+
 DEVICE_PATH := device/motorola/java
 
 # Device configuration
