@@ -29,6 +29,18 @@ PRODUCT_PACKAGES += \
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     ro.dot.maintainer=@pudim
 
+# Otimizacoes seguras de Dalvik/ART, 90Hz e memoria (lugar correto: produto, nao BoardConfig.mk)
+PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+    ro.config.low_ram=false \
+    dalvik.vm.dex2oat-filter=speed-profile \
+    dalvik.vm.image-dex2oat-filter=speed-profile \
+    dalvik.vm.dex2oat-threads=4 \
+    dalvik.vm.boot-dex2oat-threads=6 \
+    ro.surface_flinger.max_frame_buffer_acquired_buffers=3 \
+    ro.lmk.kill_heaviest_task=true \
+    ro.setupwizard.network_required=false \
+    persist.sys.usb.config=mtp,adb
+
 DEVICE_PATH := device/motorola/java
 
 # Device configuration

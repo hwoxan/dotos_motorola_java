@@ -40,7 +40,8 @@ cp -f "$OUT_DIR/boot.img" "$RELEASE_DIR/boot.img"
 cp -f "$OUT_DIR/dtbo.img" "$RELEASE_DIR/dtbo.img"
 ROM_ZIP=$(ls -1t "$OUT_DIR"/dotOS-*.zip 2>/dev/null | head -n 1 || true)
 if [ -n "$ROM_ZIP" ]; then
-  cp -f "$ROM_ZIP" "$RELEASE_DIR/$(basename "$ROM_ZIP")"
+  TARGET_NAME="${OUT_NAME:-$(basename "$ROM_ZIP")}"
+  cp -f "$ROM_ZIP" "$RELEASE_DIR/$TARGET_NAME"
 fi
 
 cd "$RELEASE_DIR"

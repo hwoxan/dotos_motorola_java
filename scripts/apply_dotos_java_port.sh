@@ -37,8 +37,8 @@ apply_patch() {
     echo "    [OK] Aplicado limpo via git apply."
   else
     echo "    [WARN] git apply direto falhou; tentando com 3-way / fuzz via patch..."
-    if patch -d "$repo_dir" -p1 --dry-run --fuzz=3 < "$patch_file" >/dev/null 2>&1; then
-      patch -d "$repo_dir" -p1 --fuzz=3 < "$patch_file"
+    if patch -d "$repo_dir" -p1 --forward --dry-run --fuzz=3 < "$patch_file" >/dev/null 2>&1; then
+      patch -d "$repo_dir" -p1 --forward --fuzz=3 < "$patch_file"
       echo "    [OK] Aplicado via patch --fuzz=3."
     else
       echo "    [ERRO] Falha ao aplicar $patch_file em $repo_dir!"
@@ -55,6 +55,8 @@ apply_patch "hardware/interfaces"     "$PORT_DIR/patches/04-hardware-interfaces.
 apply_patch "system/core"             "$PORT_DIR/patches/05-system-core.patch"
 apply_patch "system/sepolicy"         "$PORT_DIR/patches/06-system-sepolicy.patch"
 apply_patch "vendor/dot"              "$PORT_DIR/patches/07-vendor-dot.patch"
+apply_patch "packages/apps/MotoActions" "$PORT_DIR/patches/08-motoactions-chopchop-proximity.patch"
+apply_patch "packages/apps/Settings"    "$PORT_DIR/patches/09-settings-dev-options-summary.patch"
 
 echo "==> Instalando device_overlay em device/motorola/java"
 DEV_DIR="$DOT_ROOT/device/motorola/java"
@@ -65,7 +67,7 @@ chmod +x "$DEV_DIR/vendorsetup.sh"
 
 echo "==> Ajustando device/motorola/java/BoardConfig.mk para dotOS v5.2.1"
 python3 - "$DEV_DIR/BoardConfig.mk" <<'PYEOF'
-import sys
+import re, sys
 
 path = sys.argv[1]
 with open(path, "r", encoding="utf-8") as f:
@@ -87,6 +89,16 @@ replacements = [
 for old, new in replacements:
     if old in text:
         text = text.replace(old, new, 1)
+
+# 2. Ajuste de DPI (Densidade) para Material 3 - Moto G20 (720x1600)
+# Revertido para densidade padrao (280)
+if "TARGET_SCREEN_DENSITY" in text:
+    text = re.sub(r"TARGET_SCREEN_DENSITY\s*:=.*", "TARGET_SCREEN_DENSITY := 280", text)
+else:
+    text += "\nTARGET_SCREEN_DENSITY := 280\n"
+
+# Nota: PRODUCT_PROPERTY_OVERRIDES deve ir em dot_java.mk (produto), nunca em BoardConfig.mk.
+# Propriedade ro.vendor.qti.am.resourcemanager.enable removida (exclusiva de Qualcomm, invalida no Unisoc T700).
 
 # 2. Garantir TARGET_KERNEL_HEADERS e BOARD_PREBUILT_DTBIMAGE_DIR (BoardConfigKernel.mk da dotOS
 #    zera TARGET_KERNEL_SOURCE quando TARGET_PREBUILT_KERNEL esta definido)
@@ -121,9 +133,24 @@ for pat in [
         if mod != orig:
             open(path, "w", encoding="utf-8", newline="\n").write(mod)
             print("    [OK] Patched fstab:", os.path.relpath(path, root))
+
+# zRAM 2GB (somente em fstab.ums512* / fstab.p352; usar lz4 por compatibilidade garantida no kernel 4.14 Unisoc)
+for pat in [
+    os.path.join(root, "device/motorola/java/rootdir/etc/fstab.ums512*"),
+    os.path.join(root, "device/motorola/java/rootdir/etc/fstab.p352"),
+]:
+    for path in sorted(glob.glob(pat)):
+        content = open(path, encoding="utf-8", errors="replace").read()
+        if "zramsize" not in content and "recovery" not in os.path.basename(path):
+            zram_line = "/dev/block/zram0  none  swap  defaults  zramsize=2147483648,zram_algo=lz4\n"
+            open(path, "a", encoding="utf-8", newline="\n").write(zram_line)
+            print("    [OK] zRAM 2GB (lz4) adicionada ao fstab:", os.path.relpath(path, root))
 PYEOF
 
 echo "==> Aplicando controles 60Hz/Adaptativo/90Hz + Quick Settings RefreshRateTile"
 python3 "$SCRIPT_DIR/apply_refresh_rate_tile.py" "$DOT_ROOT"
+
+echo "==> Aplicando fix PROXIMITY_SCREEN_OFF_WAKE_LOCK (DisplayPowerController)"
+python3 "$SCRIPT_DIR/apply_proximity_wakelock_fix.py" "$DOT_ROOT"
 
 echo "==> Port dotOS v5.2.1 (java) aplicado com sucesso!"

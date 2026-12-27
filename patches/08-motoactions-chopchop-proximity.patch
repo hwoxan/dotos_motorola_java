@@ -1,0 +1,103 @@
+diff --git a/src/com/moto/actions/actions/ChopChopSensor.java b/src/com/moto/actions/actions/ChopChopSensor.java
+index 1111111..2222222 100644
+--- a/src/com/moto/actions/actions/ChopChopSensor.java
++++ b/src/com/moto/actions/actions/ChopChopSensor.java
+@@ -22,6 +22,8 @@ import java.util.List;
+ import android.hardware.Sensor;
+ import android.hardware.SensorEvent;
+ import android.hardware.SensorEventListener;
+ import android.hardware.SensorManager;
++import android.os.Handler;
++import android.os.Looper;
+ import android.util.Log;
+ 
+ import com.moto.actions.MotoActionsSettings;
+@@ -32,6 +34,7 @@ public class ChopChopSensor implements SensorEventListener, UpdatedStateNotifier
+     private static final String TAG = "MotoActions-ChopChopSensor";
+ 
+     private static final int TURN_SCREEN_ON_WAKE_LOCK_MS = 500;
++    private static final int PROX_CHECK_TIMEOUT_MS = 120;
+ 
+     private final MotoActionsSettings mMotoActionsSettings;
+     private final SensorHelper mSensorHelper;
+     private final Sensor mSensor;
+     private final Sensor mProx;
++    private final Handler mHandler = new Handler(Looper.getMainLooper());
+ 
+     private boolean mIsEnabled;
+-    private boolean mProxIsCovered;
++    private boolean mProxCheckPending;
+ 
+     public ChopChopSensor(MotoActionsSettings motoActionsSettings, SensorHelper sensorHelper) {
+         mMotoActionsSettings = motoActionsSettings;
+@@ -52,25 +55,44 @@ public class ChopChopSensor implements SensorEventListener, UpdatedStateNotifier
+         if (mMotoActionsSettings.isChopChopGestureEnabled() && !mIsEnabled) {
+             Log.d(TAG, "Enabling");
+             mSensorHelper.registerListener(mSensor, this);
+-            mSensorHelper.registerListener(mProx, mProxListener);
+             mIsEnabled = true;
+         } else if (! mMotoActionsSettings.isChopChopGestureEnabled() && mIsEnabled) {
+             Log.d(TAG, "Disabling");
+             mSensorHelper.unregisterListener(this);
+             mSensorHelper.unregisterListener(mProxListener);
++            mHandler.removeCallbacks(mProxTimeoutRunnable);
++            mProxCheckPending = false;
+             mIsEnabled = false;
+         }
+     }
+ 
+     @Override
+     public void onSensorChanged(SensorEvent event) {
+         Log.d(TAG, "chop chop triggered");
+-        if (mProxIsCovered) {
+-            Log.d(TAG, "proximity sensor covered, ignoring chop-chop");
++        if (mProx == null) {
++            mMotoActionsSettings.chopChopAction();
++            return;
++        }
++        if (mProxCheckPending) {
+             return;
+         }
+-        mMotoActionsSettings.chopChopAction();
++        // Moto G20 (java): only enable proximity sensor while handling chop-chop
++        // to avoid keeping mn78911 Proximity active 24/7.
++        mProxCheckPending = true;
++        mSensorHelper.registerListener(mProx, mProxListener);
++        mHandler.postDelayed(mProxTimeoutRunnable, PROX_CHECK_TIMEOUT_MS);
+     }
+ 
++    private final Runnable mProxTimeoutRunnable = new Runnable() {
++        @Override
++        public synchronized void run() {
++            if (!mProxCheckPending) {
++                return;
++            }
++            mProxCheckPending = false;
++            mSensorHelper.unregisterListener(mProxListener);
++            mMotoActionsSettings.chopChopAction();
++        }
++    };
++
+     @Override
+     public void onAccuracyChanged(Sensor sensor, int accuracy) {
+     }
+@@ -78,7 +100,17 @@ public class ChopChopSensor implements SensorEventListener, UpdatedStateNotifier
+     private SensorEventListener mProxListener = new SensorEventListener() {
+         @Override
+         public synchronized void onSensorChanged(SensorEvent event) {
+-            mProxIsCovered = event.values[0] < mProx.getMaximumRange();
++            if (!mProxCheckPending) {
++                return;
++            }
++            mProxCheckPending = false;
++            mHandler.removeCallbacks(mProxTimeoutRunnable);
++            mSensorHelper.unregisterListener(mProxListener);
++            boolean proxIsCovered = event.values[0] < mProx.getMaximumRange();
++            if (proxIsCovered) {
++                Log.d(TAG, "proximity sensor covered, ignoring chop-chop");
++                return;
++            }
++            mMotoActionsSettings.chopChopAction();
+         }
+ 
+         @Override
