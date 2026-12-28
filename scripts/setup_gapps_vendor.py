@@ -22,6 +22,15 @@ PARTITION_MAP = {
     "system/system_ext/": ("system_ext", "$(TARGET_COPY_OUT_SYSTEM_EXT)", "system_ext_specific: true,"),
 }
 
+# Skip heavy/unused GApps bloat to save ~380MB RAM on 4GB device (keep Core: GMS, GSF, Play Store, SetupWizard, Sync)
+SKIP_GAPPS_APKS = {
+    "Velvet",
+    "AndroidAutoStubPrebuilt",
+    "GoogleTTS",
+    "MarkupGoogle",
+    "talkback",
+}
+
 with zipfile.ZipFile(zip_path, "r") as zf:
     for info in zf.infolist():
         if info.is_dir():
@@ -36,6 +45,9 @@ with zipfile.ZipFile(zip_path, "r") as zf:
 
         prefix, (part_name, out_var, bp_part_flag) = matched
         rel = info.filename[len(prefix):]
+        # Skip files belonging to excluded GApps packages (including MarkupGoogle's .so)
+        if any(f"/{skip}/" in f"/{rel}" for skip in SKIP_GAPPS_APKS):
+            continue
         dst = os.path.join(PREBUILT_ROOT, part_name, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with zf.open(info) as src_f, open(dst, "wb") as dst_f:
