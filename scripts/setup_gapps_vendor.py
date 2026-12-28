@@ -15,7 +15,7 @@ os.makedirs(PREBUILT_ROOT, exist_ok=True)
 zip_path = os.path.join(WORK, "MindTheGapps-signed.zip")
 copy_files = []  # tuples of (src_rel_in_prebuilt, target_out_var, rel_in_partition)
 bp_blocks = []
-packages = ["GoogleDialer"]
+packages = ["GoogleDialer", "MGCLite"]
 
 PARTITION_MAP = {
     "system/product/": ("product", "$(TARGET_COPY_OUT_PRODUCT)", "product_specific: true,"),
@@ -79,6 +79,27 @@ with zipfile.ZipFile(zip_path, "r") as zf:
 dialer_dir = os.path.join(VENDOR_GAPPS, "GoogleDialer")
 os.makedirs(dialer_dir, exist_ok=True)
 shutil.copy2(os.path.join(WORK, "GoogleDialer.apk"), os.path.join(dialer_dir, "GoogleDialer.apk"))
+
+# Add MGCLite.apk (GCam Lite) as product/app overriding stock Camera2/DreamCamera2
+cam_dir = os.path.join(VENDOR_GAPPS, "MGCLite")
+os.makedirs(cam_dir, exist_ok=True)
+shutil.copy2(os.path.join(WORK, "MGCLite.apk"), os.path.join(cam_dir, "MGCLite.apk"))
+
+bp_blocks.insert(0, """android_app_import {
+    name: "MGCLite",
+    owner: "google",
+    apk: "MGCLite/MGCLite.apk",
+    presigned: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    overrides: [
+        "Camera2",
+        "Snap",
+        "DreamCamera2",
+    ],
+}""")
 
 bp_blocks.insert(0, """android_app_import {
     name: "GoogleDialer",
