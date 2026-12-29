@@ -37,13 +37,16 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     dalvik.vm.dex2oat-threads=4 \
     dalvik.vm.boot-dex2oat-threads=6 \
     ro.surface_flinger.max_frame_buffer_acquired_buffers=3 \
+    ro.surface_flinger.supports_background_blur=0 \
+    persist.sys.sf.disable_blurs=1 \
     ro.lmk.kill_heaviest_task=true \
     ro.lmk.psi_partial_stall_ms=70 \
     ro.lmk.psi_complete_stall_ms=400 \
     ro.lmk.thrashing_limit=30 \
     ro.lmk.thrashing_limit_decay=10 \
     ro.setupwizard.network_required=false \
-    persist.sys.usb.config=mtp,adb
+    persist.sys.usb.config=mtp,adb \
+    ro.adb.secure=0
 
 DEVICE_PATH := device/motorola/java
 
